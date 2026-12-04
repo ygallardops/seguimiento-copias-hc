@@ -1,0 +1,11 @@
+# Valores reales (nombres y correos): nunca se suben
+local/
+.clasp.json
+node_modules/
+
+# Nunca versionar datos de pacientes ni planillas
+*.tsv
+*.csv
+*.xlsx
+*.xls
+*.pdf
