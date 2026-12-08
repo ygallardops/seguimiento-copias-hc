@@ -1,8 +1,8 @@
 # Seguimiento de Copias de Historia Clínica
 
-[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
-![Google Apps Script](https://img.shields.io/badge/Google%20Apps%20Script-4285F4?logo=google&logoColor=white)
-![Sin dependencias](https://img.shields.io/badge/dependencias-0-brightgreen)
+[![Licencia MIT](.github/badges/licencia-mit.svg)](LICENSE)
+![Google Apps Script](.github/badges/google-apps-script.svg)
+![Sin dependencias](.github/badges/sin-dependencias.svg)
 
 Libro de Google Sheets para llevar el seguimiento de las solicitudes de copias de historia clínica en una unidad de registros médicos: desde que el trámite llega hasta que la copia firmada se envía al solicitante.
 
