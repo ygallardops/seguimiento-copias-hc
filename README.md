@@ -21,6 +21,7 @@ Mide el plazo de cada trámite y el tiempo por etapa del armado, siempre por equ
 - [Estructura](#estructura)
 - [Versiones](#versiones)
 - [Datos](#datos)
+- [Caso de estudio](#caso-de-estudio)
 - [Licencia](#licencia)
 
 ## Cómo funciona
@@ -136,6 +137,10 @@ Los trámites y los tiempos viven en la hoja de quien la usa; el repositorio no 
 
 > [!WARNING]
 > **Datos personales.** El libro almacena datos personales de salud de los solicitantes. Úsalo solo en la cuenta institucional, con acceso restringido al personal autorizado, y conforme a la normativa de protección de datos personales aplicable (en Perú, Ley N° 29733).
+
+## Caso de estudio
+
+El problema, las decisiones, los resultados y los límites de este proyecto están explicados en [su caso de estudio](https://yersongallardo.com/proyectos/seguimiento-copias-hc/), en mi sitio [yersongallardo.com](https://yersongallardo.com/).
 
 ## Licencia
 
