@@ -16,6 +16,25 @@
 // reescribe CHANGELOG.md desde esta lista.
 const VERSIONES = [
   {
+    version: '3.3.1', fecha: '2026-12-18',
+    hacer: 'Pegar el script y ejecutar actualizarDiseno.',
+    requiere: '',
+    cambios: [
+      ['Corregido', 'Resumen, Auditoría dengue: "Expedientes enviados" marcaba 1 cuando aún no había ninguno.'],
+    ],
+  },
+  {
+    version: '3.3.0', fecha: '2026-12-18',
+    hacer: 'Pegar el script y ejecutar actualizarDiseno.',
+    requiere: '',
+    cambios: [
+      ['Agregado', 'Prioridad "Auditoría dengue" para los pedidos de copias por correo (una fila por HC). Salen primero en el Tablero.'],
+      ['Agregado', 'Resumen: bloque Auditoría dengue (pedidas, enviadas, en plazo, mediana y por oficina). Resumen_semanal: columnas O y P.'],
+      ['Agregado', 'Dashboard: sección Auditoría dengue con dos tarjetas y el gráfico semanal de pedidas y enviadas.'],
+      ['Cambiado', 'La regla de expediente repetido y los avisos de recibo y sello faltantes no cuentan las filas de Auditoría dengue.'],
+    ],
+  },
+  {
     version: '3.2.2', fecha: '2026-12-02',
     hacer: 'Pegar el script y ejecutar actualizarDiseno.',
     requiere: '',
@@ -176,7 +195,7 @@ const LISTAS = [
   ['Tipo_trabajo', ['Digitalización completa', 'Actualización', 'Solo hoja de control', 'Solo envío (ya firmada)', 'Retrabajo']], // E
   ['Motivo_pausa', ['Atención al público', 'Trámite prioritario', 'Otra función', 'Equipo', 'Otro']],       // F
   ['Solicitante', ['Paciente', 'Hija', 'Hijo', 'Esposa', 'Esposo', 'Madre', 'Padre', 'Familiar']],          // G
-  ['Prioridad', ['Entidad', 'Reclamo', 'Indicación de Dirección']],                                         // H
+  ['Prioridad', ['Entidad', 'Reclamo', 'Indicación de Dirección', 'Auditoría dengue']],                                         // H
 ];
 // Feriados nacionales de Perú. Revisar y agregar los días no laborables que se decreten.
 const FERIADOS = {
@@ -188,6 +207,7 @@ const nHC = FILAS_HC + 1, nBL = FILAS_BLOQUES + 1;
 const R = c => `Registro_HC!$${c}$2:$${c}$${nHC}`;   // columna de Registro_HC
 const B = c => `Bloques_tiempo!$${c}$2:$${c}$${nBL}`; // columna de Bloques_tiempo
 const RETRABAJO = 'Retrabajo';
+const DENGUE = 'Auditoría dengue'; // Prioridad de los pedidos de auditoría por correo: una fila por HC, el expediente se repite
 const SOLO_ENVIO = 'Solo envío (ya firmada)'; // ya está completa y firmada: solo se registra el envío
 const RITMO =['Digitalización completa', 'Actualización']; // tipos que entran en minutos por folio
 
@@ -342,6 +362,7 @@ function actualizarDiseno() {
   if (blo.getRange('C1').getValue() === 'Etapa') {
     throw new Error('Primero hay que ejecutar agregarPacienteBloques. No se cambió nada.');
   }
+  completarListas(ss);
   reg.getProtections(SpreadsheetApp.ProtectionType.RANGE).forEach(p => p.remove()); // rellenarFormulas las vuelve a poner
   configurarRegistro(ss, reg);
   rellenarFormulas(reg, formulasRegistro(), FILAS_HC);
@@ -449,6 +470,17 @@ function crearListas(ss) {
   sh.setColumnWidths(1, 9, 150);
   sh.setColumnWidth(11, 420);
   sh.getRange('K2:K4').setWrap(true);
+}
+
+// En un libro en uso: agrega al final de Solicitante y Prioridad los valores nuevos de LISTAS (no borra ni reordena lo que hay).
+function completarListas(ss) {
+  const sh = ss.getSheetByName('Listas');
+  ['Solicitante', 'Prioridad'].forEach(nombre => {
+    const i = LISTAS.findIndex(l => l[0] === nombre);
+    const hay = sh.getRange(2, i + 1, 30, 1).getValues().map(f => f[0]).filter(v => v !== '');
+    const faltan = LISTAS[i][1].filter(v => !hay.includes(v));
+    if (faltan.length) sh.getRange(2 + hay.length, i + 1, faltan.length, 1).setValues(faltan.map(v => [v]));
+  });
 }
 
 const enLista = (ss, col) => SpreadsheetApp.newDataValidation()
@@ -582,7 +614,7 @@ function formatoRegistro(sh) {
   const pendiente = '$AB2<>"",NOT(ISNUMBER($T2))';
   // En cada celda manda la primera regla que se cumpla.
   sh.setConditionalFormatRules([
-    regla(`=AND($B2<>"",$L2<>"${RETRABAJO}",COUNTIFS($B$2:$B,$B2,$L$2:$L,"<>${RETRABAJO}")>1)`, `B2:B${nHC}`).setBackground('#f4c7c3').setFontColor('#990000').setBold(true).build(), // expediente repetido
+    regla(`=AND($B2<>"",$L2<>"${RETRABAJO}",$G2<>"${DENGUE}",COUNTIFS($B$2:$B,$B2,$L$2:$L,"<>${RETRABAJO}",$G$2:$G,"<>${DENGUE}")>1)`, `B2:B${nHC}`).setBackground('#f4c7c3').setFontColor('#990000').setBold(true).build(), // expediente repetido
     regla(`=AND($A2<>"",$C2="",$L2<>"${RETRABAJO}")`, `C2:C${nHC}`).setBackground('#fce8b2').build(),       // falta el ingreso al hospital
     regla(`=AND($A2<>"",$D2="",$L2<>"${RETRABAJO}")`, `D2:D${nHC}`).setBackground('#f4cccc').build(),       // falta la llegada a la unidad
     regla('=AND(ISNUMBER($J2),ISNUMBER($K2),$K2<$J2)', `K2:K${nHC}`).setBackground('#fce8b2').build(),              // sello anterior al pago: revisar
@@ -750,8 +782,8 @@ function crearResumen(ss) {
     `=SUMPRODUCT((${B('B')}<>"")*(${B('F')}="")*ISNUMBER(${B('A')})*(${B('A')}<TODAY()))`, '0');
   fila(67, 'Bloques sin etapa', `=SUMPRODUCT((${B('B')}<>"")*(${B('D')}=""))`, '0');
   fila(68, 'Pausas sin motivo', `=SUMPRODUCT(ISNUMBER(${B('G')})*(${B('G')}>0)*(${B('H')}=""))`, '0');
-  fila(69, 'Particulares sin fecha del recibo de pago', `=SUMPRODUCT(${vivo}*(${R('G')}<>"Entidad")*(${R('J')}=""))`, '0');
-  fila(70, 'Particulares sin fecha del sello de recepción', `=SUMPRODUCT(${vivo}*(${R('G')}<>"Entidad")*(${R('K')}=""))`, '0');
+  fila(69, 'Particulares sin fecha del recibo de pago', `=SUMPRODUCT(${vivo}*(${R('G')}<>"Entidad")*(${R('G')}<>"${DENGUE}")*(${R('J')}=""))`, '0');
+  fila(70, 'Particulares sin fecha del sello de recepción', `=SUMPRODUCT(${vivo}*(${R('G')}<>"Entidad")*(${R('G')}<>"${DENGUE}")*(${R('K')}=""))`, '0');
   fila(71, 'Total de datos incompletos', '=SUM(B61:B70)', '0');
   sh.getRange('A71:B71').setFontWeight('bold');
 
@@ -781,6 +813,22 @@ function crearResumen(ss) {
     sh.getRange(83 + i, 3).setFormula(`=COUNTIFS(${tarde.map(([r, v]) => `${r},"${v}"`).join(',')},${R(c)},">=0")`).setNumberFormat('0');
   });
   fila(87, 'Total enviadas fuera de plazo', '=B13-B14', '0');
+
+  // Pedidos por correo para auditoría de casos de dengue: una fila por HC (Prioridad = DENGUE)
+  titulo(89, 'Auditoría dengue (una fila por HC)');
+  const dg = `${R('G')},"${DENGUE}"`, esDg = `${R('G')}="${DENGUE}"`;
+  fila(90, 'HC pedidas', `=COUNTIFS(${dg})`, '0');
+  fila(91, 'HC enviadas', `=COUNTIFS(${dg},${R('AE')},"Enviada")`, '0');
+  fila(92, 'HC pendientes', '=B90-B91', '0');
+  fila(93, 'Enviadas en plazo', `=COUNTIFS(${dg},${R('AE')},"Enviada",${R('AD')},"Sí")`, '0');
+  fila(94, '% enviadas en plazo', '=IFERROR(B93/B91,"")', '0%');
+  fila(95, 'Días hábiles del plazo usados hasta el envío (mediana)', `=IFERROR(MEDIAN(FILTER(${R('AB')},${esDg},ISNUMBER(${R('T')}))),"")`, '0.0');
+  fila(96, 'Expedientes enviados', `=IFERROR(ROWS(UNIQUE(FILTER(${R('B')},${esDg},${R('B')}<>""))),0)`, '0');
+  cabecera(98, ['Oficina solicitante', 'HC pedidas', 'HC enviadas']);
+  sh.getRange('A99').setFormula(`=IFERROR(SORT(UNIQUE(FILTER(${R('F')},${esDg},${R('F')}<>""))),"")`);
+  sh.getRange('B99').setFormula(`=MAP(A99:A108,LAMBDA(x,IF(x="","",COUNTIFS(${dg},${R('F')},x))))`);
+  sh.getRange('C99').setFormula(`=MAP(A99:A108,LAMBDA(x,IF(x="","",COUNTIFS(${dg},${R('F')},x,${R('AE')},"Enviada"))))`);
+  sh.getRange('B99:C108').setNumberFormat('0');
 
   sh.setColumnWidth(1, 430);
   sh.setColumnWidths(2, 7, 150);
@@ -819,10 +867,10 @@ function corregirResumen() {
 function crearResumenSemanal(ss) {
   const sh = ss.insertSheet('Resumen_semanal');
   sh.getRange('A1').setValue('Semana a semana · equipo de copias').setFontWeight('bold').setFontSize(14);
-  sh.getRange('A3:N3').setValues([['Semana_del_lunes', 'Llegaron_a_la_URM', 'Enviadas', 'Nuevas_enviadas_en_plazo',
+  sh.getRange('A3:P3').setValues([['Semana_del_lunes', 'Llegaron_a_la_URM', 'Enviadas', 'Nuevas_enviadas_en_plazo',
     '%_en_plazo (nuevas)', 'Antiguas_enviadas', 'Entregadas_a_firma', 'Folios_trabajados_entregados', 'Horas_del_equipo',
     'Folios_por_hora_del_equipo', 'Min_por_folio (armado)', 'Pendientes_al_cierre',
-    'Sello_a_ingreso_mediana', 'Sello_a_ingreso_maximo']])
+    'Sello_a_ingreso_mediana', 'Sello_a_ingreso_maximo', 'Dengue_pedidas', 'Dengue_enviadas']])
     .setFontWeight('bold').setBackground('#d9e2f3').setWrap(true);
   sh.setFrozenRows(3);
 
@@ -834,7 +882,7 @@ function crearResumenSemanal(ss) {
   // Del sello al ingreso (M, N): días hábiles, por la semana del ingreso al hospital
   const espera = `FILTER(${R('AN')},${R('C')}>=$A4,${R('C')}<$A4+7,${R('AN')}<>"")`;
   const conTodo = `${sem(R('R'))},${R('W')},">0",${R('Y')},">0"`;
-  sh.getRange('B4:N4').setFormulas([[
+  sh.getRange('B4:P4').setFormulas([[
     si(`COUNTIFS(${sem(R('D'))})`),
     si(`COUNTIFS(${sem(R('T'))})`),
     si(`COUNTIFS(${sem(R('T'))},${R('AG')},"No",${R('AD')},"Sí")`),
@@ -849,8 +897,11 @@ function crearResumenSemanal(ss) {
     si(`SUMPRODUCT(ISNUMBER(${R('D')})*(${R('D')}<$A4+7)*(((${R('T')}="")+(${R('T')}>=$A4+7))>0))`),
     si(`IFERROR(MEDIAN(${espera}),"")`),
     si(`IFERROR(MAX(${espera}),"")`),
+    // Auditoría dengue: HC pedidas por la semana de llegada y enviadas por la semana de envío
+    si(`COUNTIFS(${sem(R('D'))},${R('G')},"${DENGUE}")`),
+    si(`COUNTIFS(${sem(R('T'))},${R('G')},"${DENGUE}")`),
   ]]);
-  sh.getRange('B4:N4').copyTo(sh.getRange(`B5:N${3 + SEMANAS}`), SpreadsheetApp.CopyPasteType.PASTE_FORMULA, false);
+  sh.getRange('B4:P4').copyTo(sh.getRange(`B5:P${3 + SEMANAS}`), SpreadsheetApp.CopyPasteType.PASTE_FORMULA, false);
 
   const filas = c => sh.getRange(`${c}4:${c}${3 + SEMANAS}`);
   filas('A').setNumberFormat('dd/mm/yyyy');
@@ -860,8 +911,8 @@ function crearResumenSemanal(ss) {
   filas('J').setNumberFormat('0.0');
   filas('K').setNumberFormat('0.00');
   filas('M').setNumberFormat('0.0');
-  filas('N').setNumberFormat('0');
-  sh.setColumnWidths(1, 14, 120);
+  ['N', 'O', 'P'].forEach(c => filas(c).setNumberFormat('0'));
+  sh.setColumnWidths(1, 16, 120);
 }
 
 // ---------- Dashboard: indicadores y gráficos del equipo ----------
@@ -870,7 +921,7 @@ function crearDashboard(ss) {
   const AZUL = '#2a78d6', NARANJA = '#eb6834', GRIS = '#898781', TITULO = '#1f4e79';
   const FILA = 21; // alto de las filas que quedan debajo de los gráficos
   sh.setHiddenGridlines(true);
-  const ULTIMA = 49; // AW: última columna de datos auxiliares
+  const ULTIMA = 53; // BA: última columna de datos auxiliares
   if (sh.getMaxColumns() < ULTIMA) sh.insertColumnsAfter(sh.getMaxColumns(), ULTIMA - sh.getMaxColumns());
   // B..M = 1080 px. Cada tarjeta mide 255 px; D, G y J (20 px) son la separación entre tarjetas. H empieza en 550 px.
   [20, 128, 127, 20, 128, 127, 20, 128, 127, 20, 85, 85, 85].forEach((w, i) => sh.setColumnWidth(i + 1, w));
@@ -904,7 +955,13 @@ function crearDashboard(ss) {
     const serie = `${c}4:${c}${3 + SEMANAS}`;
     return `=IF(COUNT(${serie})=0,"",MAX(1,1.25*MAX(${serie})))`;
   })]);
-  sh.getRange(`Z3:AW${4 + SEMANAS}`).setFontColor('#999999');
+  // Auditoría dengue por semana, desde la semana del primer pedido (sin pedidos aún: todas las semanas)
+  sh.getRange('AY3:BA3').setValues([['Semana (dengue)', 'Pedidas', 'Enviadas']]);
+  const desde = `${col('A')}+7>MINIFS(${R('D')},${R('G')},"${DENGUE}")`;
+  sh.getRange('AY4').setFormula(`=IFERROR(FILTER(TEXT(${col('A')},"dd/mm")&IF(${col('A')}=MAX(${col('A')})," (en curso)",""),${hay},${desde}),"")`);
+  [['AZ', 'O'], ['BA', 'P']].forEach(([d, o]) =>
+    sh.getRange(`${d}4`).setFormula(`=IFERROR(FILTER(${col(o)},${hay},${desde}),"")`));
+  sh.getRange(`Z3:BA${4 + SEMANAS}`).setFontColor('#999999');
 
   // ---------- Piezas ----------
   const seccion = (r, t) => {
@@ -980,8 +1037,24 @@ function crearDashboard(ss) {
   grafico(r, IZQ, MEDIO, 260, { tipo: T.BAR, rangos: ['AP3:AQ5'], titulo: 'Del sello al envío (trámites nuevos)', colores: [AZUL] });
   grafico(r, DER, MEDIO, 260, { tipo: T.LINE, rangos: [`Z3:Z${finSem}`, `AE3:AE${finSem}`, `AW3:AW${finSem}`], titulo: 'Del sello al ingreso al sistema documental (mediana, días hábiles)', colores: [AZUL] });
 
-  // ---------- Pie ----------
+  // ---------- Auditoría dengue: dos tarjetas y el gráfico semanal ----------
   r += filas(260) + 1;
+  seccion(r, 'Auditoría dengue');
+  [[r + 1, 28], [r + 2, 54], [r + 3, 26]].forEach(([f, alto]) => sh.setRowHeight(f, alto));
+  [
+    ['HC pendientes', '=Resumen!B92', '0', '="de "&Resumen!B90&" pedidas"'],
+    ['Enviadas en plazo', `=${dato('B94')}`, '0%', '=Resumen!B93&" de "&Resumen!B91&" · "&Resumen!B96&" expedientes"'],
+  ].forEach(([etiqueta, numero, formato, nota], i) => {
+    const celda = f => sh.getRange(f, 2 + i * 3, 1, 2).merge().setBackground('#f3f4f6').setHorizontalAlignment('center').setVerticalAlignment('middle');
+    celda(r + 1).setValue(etiqueta).setFontSize(10).setFontColor('#595959');
+    celda(r + 2).setFormula(numero).setNumberFormat(formato).setFontSize(28).setFontWeight('bold').setFontColor(TITULO);
+    celda(r + 3).setFormula(nota).setFontSize(9).setFontColor(GRIS);
+  });
+  r += 5;
+  grafico(r, IZQ, TODO, 280, { tipo: T.COLUMN, rangos: [`AY3:BA${finSem}`], titulo: 'HC de auditoría dengue pedidas y enviadas, por semana', colores: [NARANJA, AZUL], leyenda: true });
+
+  // ---------- Pie ----------
+  r += filas(280) + 1;
   const pie = r2 => sh.getRange(r2, 2, 1, 12).merge().setFontSize(9).setFontColor(GRIS).setHorizontalAlignment('center').setVerticalAlignment('middle').setWrap(true);
   pie(r).setFormula(`="HC armadas: "&${dato('B4')}&"   ·   Minutos por folio: "&${dato('B7')}&"   ·   Folios por hora: "&${dato('B9')}&"   ·   Sello → envío, mediana: "&${dato('B79')}&" días hábiles"`);
   sh.setRowHeight(r + 1, 32);
@@ -997,14 +1070,15 @@ function crearLeyenda(ss) {
     ['General', 'Atajos', '—', 'Fecha: Ctrl + ;   ·   Hora: Ctrl + Shift + ;   ·   Fecha y hora: Ctrl + Alt + Shift + ;'],
     ['General', 'Filas', '—', 'No ordenar ni borrar filas: el código de cada trámite depende de su fila. Para buscar, usa Ctrl + F o un filtro.'],
     ['General', 'Prioritarios', '—', 'Mientras no se envían, su fila se ve naranja y aparecen en el panel de Inicio, ordenados por los días que les quedan. Se toman primero.'],
+    ['General', 'Auditoría dengue', `${CONFIG.quienFirma} o ${CONFIG.quienSgd}`, 'Pedidos por correo de copias de HC para auditoría de casos de dengue. Una fila por HC, al llegar el correo: fecha y hora del correo en C y D, la oficina en Solicitante y Prioridad = Auditoría dengue. Sin recibo ni sello. El expediente del sistema documental se escribe al enviar, el mismo en todas las HC de esa Nota (no sale en rojo). Salen primero en el Tablero.'],
     ['Registro_HC', '(una fila por trámite)', CONFIG.quienSgd, 'Se crea cuando el trámite llega al sistema documental. Los trámites que ya estaban en la bandeja al iniciar el sistema también se cargan: cuentan como pendientes antiguos.'],
     ['Registro_HC', 'Codigo', 'Automático', 'CP = copia, 26 = año 2026, y un número correlativo. Aparece solo. Es el código que se usa en Bloques_tiempo.'],
-    ['Registro_HC', 'Nro_tramite_SGD', CONFIG.quienSgd, 'Número de expediente del sistema documental. Se pinta de rojo si está repetido (sin contar filas de Retrabajo).'],
+    ['Registro_HC', 'Nro_tramite_SGD', CONFIG.quienSgd, 'Número de expediente del sistema documental. Se pinta de rojo si está repetido (sin contar filas de Retrabajo ni de Auditoría dengue).'],
     ['Registro_HC', 'Fecha_hora_ingreso_hospital', CONFIG.quienSgd, 'Fecha y hora en que la solicitud entró al hospital: el primer documento del expediente en el sistema documental (dd/mm/aaaa hh:mm). En particulares suele ser el proveído; en entidades, su oficio. El plazo se cuenta desde aquí: si entra en día hábil antes de la 1:00 p. m., ese día es el día 1; si no, el día 1 es el siguiente día hábil.'],
     ['Registro_HC', 'Fecha_hora_llegada_URM', CONFIG.quienSgd, 'Fecha y hora en que el trámite llegó a la Unidad de Registros Médicos: el primer documento dirigido a URM. En particulares suele coincidir con el ingreso; en oficios de entidades puede ser posterior. Si falta el ingreso al hospital, el plazo se cuenta desde esta fecha.'],
     ['Registro_HC', 'Paciente', CONFIG.quienSgd, 'Apellidos y nombres del paciente, como en el sistema documental (ej. PEREZ RAMOS JUAN). El libro está en la cuenta institucional: no copiarlo a cuentas personales.'],
     ['Registro_HC', 'Solicitante', CONFIG.quienSgd, 'Lo que va en la hoja de control. Particular: Paciente, Hija, Hijo, Esposa, Esposo, Madre, Padre o Familiar (de la lista). Entidad: escribe su nombre (ej. 3° Juzgado de Paz Letrado...); Sheets lo marca con un aviso, es normal.'],
-    ['Registro_HC', 'Prioridad', CONFIG.quienSgd, 'Entidad, Reclamo o Indicación de Dirección. Vacío = trámite normal.'],
+    ['Registro_HC', 'Prioridad', CONFIG.quienSgd, 'Entidad, Reclamo, Indicación de Dirección o Auditoría dengue. Vacío = trámite normal.'],
     ['Registro_HC', 'Plazo_oficio', CONFIG.quienSgd, 'Solo si el oficio trae su propio plazo: número de días hábiles. Si está vacío se usa el plazo normal (5 días hábiles).'],
     ['Registro_HC', 'Folios_estimados', CONFIG.quienSgd, 'Cantidad del recibo, si se tiene. Las entidades no tienen recibo: se deja vacío.'],
     ['Registro_HC', 'Fecha_pago_recibo', CONFIG.quienSgd, 'Fecha del recibo de pago (dd/mm/aaaa), del mismo recibo que da los folios. Es solo el día en que el solicitante pagó: puede entregar su solicitud después. Las entidades no tienen recibo: se deja vacío. No cambia el plazo.'],
@@ -1033,7 +1107,7 @@ function crearLeyenda(ss) {
     ['Bloques_tiempo', 'Etapa', '—', 'Ordenamiento (orden físico) · Impresion_sistema (revisar e imprimir atenciones faltantes) · Foliado · Escaneo · Revision_correccion_PDF (revisar, unir, rotar, quitar duplicados, comprimir; también la revisión antes de la firma) · Registro_final (registrar, actualizar la hoja de control y entregar a firma) · Retrabajo (corregir una HC ya entregada).'],
     ['Bloques_tiempo', 'Minutos y columnas grises', 'Automático', 'Minutos = fin − inicio − pausa. N_HC (verificar) y Paciente (verificar) muestran la HC y el paciente del código elegido, para comprobar que es la fila correcta (útil cuando una HC pasa de una persona a otra: se busca por paciente).'],
     ['Consulta', 'Casilla amarilla', 'Cualquiera (ventanilla)', 'Escribe apellidos y/o nombres (en cualquier orden, sin importar tildes), el N° de HC, el final del expediente o el código CP26. Muestra hasta 10 HC, de la más reciente: estado, una frase con la situación (en cola, vencida, etapa en que va y quién la tiene, en firma, enviada y cuándo), la fecha en que vence el plazo y los días que quedan (negativos = vencida). Solo se escribe en la casilla.'],
-    ['Tablero', '—', 'Automático', `Cuatro listas que se actualizan solas, en el orden en que avanza una HC: Prioritarios pendientes (qué tomar primero), En trabajo ahora (quién tiene cada HC), Firma y envío (lo que espera a ${CONFIG.quienFirma}: por firmar o por enviar) y En cola (nadie la ha tomado; la de arriba es la siguiente: primero los prioritarios y, entre iguales, el del sello de recepción más antiguo). Prioritarios muestra los días transcurridos del plazo (casi todos son entidades, sin recibo) y se ordena por los días que quedan. No cuenta ni compara cuántas HC tiene cada persona.`],
+    ['Tablero', '—', 'Automático', `Cuatro listas que se actualizan solas, en el orden en que avanza una HC: Prioritarios pendientes (qué tomar primero), En trabajo ahora (quién tiene cada HC), Firma y envío (lo que espera a ${CONFIG.quienFirma}: por firmar o por enviar) y En cola (nadie la ha tomado; la de arriba es la siguiente: primero los prioritarios y, entre iguales, el del sello de recepción más antiguo). Prioritarios muestra los días transcurridos del plazo (casi todos son entidades, sin recibo) y se ordena por los días que quedan, con Auditoría dengue primero. No cuenta ni compara cuántas HC tiene cada persona.`],
     ['Resumen / Resumen_semanal / Dashboard', '—', 'Automático', 'Solo totales del equipo, por etapa, por tipo de hoja, por tipo de trabajo y por tipo de trámite (prioritario o no).'],
     ['Dashboard', 'Folios por hora del equipo', 'Automático', 'Folios trabajados ÷ horas de todas las etapas, de las mismas HC: entregadas a firma, con folios trabajados y con tiempo registrado en Bloques_tiempo. Una HC sin minutos no suma folios, y las horas de HC aún no entregadas tampoco cuentan. En Resumen_semanal se usa el mismo criterio, por la semana de entrega a firma.'],
     ['Resumen', 'Días hábiles por tramo', 'Automático', '8 de cada 10 trámites nuevos tardan hasta ese número de días (percentil 80). Al lado están las medianas, que casi siempre son 0, y el número de casos: con pocos casos, un valor extremo lo distorsiona.'],
@@ -1109,10 +1183,10 @@ function crearTablero(ss) {
   const tiene = `IF((${c('AE')}="En firma")+(${c('AE')}="Firmada"),"${CONFIG.quienFirma}",` +
     `IF((${c('N')}="")*(${c('AE')}="En proceso"),"(sin nombre)",${c('N')}))`;
   // Ordena las filas filtradas: claves = [[columna, ascendente], ...]; 'prio' = prioritarios primero.
-  // Se ordena por número de columna (funciona aunque quede una sola fila). La columna 9 (1 = prioritario) solo sirve
+  // Se ordena por número de columna (funciona aunque quede una sola fila). La columna 9 (2 = auditoría dengue, 1 = otro prioritario) solo sirve
   // para ordenar: ARRAY_CONSTRAIN se queda con las 8 primeras y corta en el máximo del panel.
   const ordenado = (datos, cond, claves, max, vacio) =>
-    `=IFERROR(ARRAYFORMULA(ARRAY_CONSTRAIN(SORT(FILTER({${datos},IF(${c('G')}<>"",1,0)},${cond}),` +
+    `=IFERROR(ARRAYFORMULA(ARRAY_CONSTRAIN(SORT(FILTER({${datos},IF(${c('G')}="${DENGUE}",2,IF(${c('G')}<>"",1,0))},${cond}),` +
     claves.map(([col, asc]) => col === 'prio' ? '9,FALSE' : `${col},${asc ? 'TRUE' : 'FALSE'}`).join(',') +
     `),${max},8)),"${vacio}")`;
   const enFirma = `(${c('AE')}="En firma")+(${c('AE')}="Firmada")`;
@@ -1122,7 +1196,7 @@ function crearTablero(ss) {
       cab: ['Estado', 'Lo tiene', 'Días transcurridos'],
       // Casi todos son entidades (sin recibo): días hábiles del plazo. Primero el de menos días que quedan; si empatan, el de más días transcurridos
       f: ordenado(`${base},${c('AE')},${tiene},${c('AB')},${quedan}`, `${c('AF')}="Sí",NOT(ISNUMBER(${c('T')}))`,
-        [[8, true], [7, false]], PANELES[0][5], 'No hay prioritarios pendientes'),
+        [['prio'], [8, true], [7, false]], PANELES[0][5], 'No hay prioritarios pendientes'),
     },
     trab: {
       sub: `="Asignadas o en proceso · "&${n.trab}&" HC · ordenadas por quien la tiene"`,

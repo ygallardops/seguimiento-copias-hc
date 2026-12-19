@@ -2,6 +2,28 @@
 
 Generado por `node generar_changelog.js` desde la lista `VERSIONES` de [`src/Codigo.gs`](src/Codigo.gs), la misma que llena la hoja Versiones del libro: no se edita a mano. Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [versionado semántico](https://semver.org/lang/es/), con el criterio del [README](README.md#versiones).
 
+## [3.3.1] - 2026-12-18
+
+### Corregido
+
+- Resumen, Auditoría dengue: "Expedientes enviados" marcaba 1 cuando aún no había ninguno.
+
+**Al actualizar:** Pegar el script y ejecutar actualizarDiseno.
+
+## [3.3.0] - 2026-12-18
+
+### Agregado
+
+- Prioridad "Auditoría dengue" para los pedidos de copias por correo (una fila por HC). Salen primero en el Tablero.
+- Resumen: bloque Auditoría dengue (pedidas, enviadas, en plazo, mediana y por oficina). Resumen_semanal: columnas O y P.
+- Dashboard: sección Auditoría dengue con dos tarjetas y el gráfico semanal de pedidas y enviadas.
+
+### Cambiado
+
+- La regla de expediente repetido y los avisos de recibo y sello faltantes no cuentan las filas de Auditoría dengue.
+
+**Al actualizar:** Pegar el script y ejecutar actualizarDiseno.
+
 ## [3.2.2] - 2026-12-02
 
 ### Cambiado
