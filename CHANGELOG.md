@@ -2,6 +2,14 @@
 
 Generado por `node generar_changelog.js` desde la lista `VERSIONES` de [`src/Codigo.gs`](src/Codigo.gs), la misma que llena la hoja Versiones del libro: no se edita a mano. Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [versionado semántico](https://semver.org/lang/es/), con el criterio del [README](README.md#versiones).
 
+## [3.3.2] - 2026-12-18
+
+### Corregido
+
+- Auditoría dengue: el % enviadas en plazo cuenta solo las HC que tienen fecha del pedido (como el indicador general).
+
+**Al actualizar:** Pegar el script y ejecutar actualizarDiseno.
+
 ## [3.3.1] - 2026-12-18
 
 ### Corregido

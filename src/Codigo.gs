@@ -16,6 +16,14 @@
 // reescribe CHANGELOG.md desde esta lista.
 const VERSIONES = [
   {
+    version: '3.3.2', fecha: '2026-12-18',
+    hacer: 'Pegar el script y ejecutar actualizarDiseno.',
+    requiere: '',
+    cambios: [
+      ['Corregido', 'Auditoría dengue: el % enviadas en plazo cuenta solo las HC que tienen fecha del pedido (como el indicador general).'],
+    ],
+  },
+  {
     version: '3.3.1', fecha: '2026-12-18',
     hacer: 'Pegar el script y ejecutar actualizarDiseno.',
     requiere: '',
@@ -821,8 +829,10 @@ function crearResumen(ss) {
   fila(91, 'HC enviadas', `=COUNTIFS(${dg},${R('AE')},"Enviada")`, '0');
   fila(92, 'HC pendientes', '=B90-B91', '0');
   fila(93, 'Enviadas en plazo', `=COUNTIFS(${dg},${R('AE')},"Enviada",${R('AD')},"Sí")`, '0');
-  fila(94, '% enviadas en plazo', '=IFERROR(B93/B91,"")', '0%');
+  fila(94, '% enviadas en plazo (de las que tienen fecha del pedido)', '=IFERROR(B93/B97,"")', '0%');
   fila(95, 'Días hábiles del plazo usados hasta el envío (mediana)', `=IFERROR(MEDIAN(FILTER(${R('AB')},${esDg},ISNUMBER(${R('T')}))),"")`, '0.0');
+  fila(97, 'Enviadas con fecha del pedido (las que se pueden medir)',
+    `=COUNTIFS(${dg},${R('AE')},"Enviada",${R('AD')},"Sí")+COUNTIFS(${dg},${R('AE')},"Enviada",${R('AD')},"No")`, '0');
   fila(96, 'Expedientes enviados', `=IFERROR(ROWS(UNIQUE(FILTER(${R('B')},${esDg},${R('B')}<>""))),0)`, '0');
   cabecera(98, ['Oficina solicitante', 'HC pedidas', 'HC enviadas']);
   sh.getRange('A99').setFormula(`=IFERROR(SORT(UNIQUE(FILTER(${R('F')},${esDg},${R('F')}<>""))),"")`);
@@ -1043,7 +1053,7 @@ function crearDashboard(ss) {
   [[r + 1, 28], [r + 2, 54], [r + 3, 26]].forEach(([f, alto]) => sh.setRowHeight(f, alto));
   [
     ['HC pendientes', '=Resumen!B92', '0', '="de "&Resumen!B90&" pedidas"'],
-    ['Enviadas en plazo', `=${dato('B94')}`, '0%', '=Resumen!B93&" de "&Resumen!B91&" · "&Resumen!B96&" expedientes"'],
+    ['Enviadas en plazo', `=${dato('B94')}`, '0%', '=Resumen!B93&" de "&Resumen!B97&" con fecha del pedido · "&Resumen!B96&" exp."'],
   ].forEach(([etiqueta, numero, formato, nota], i) => {
     const celda = f => sh.getRange(f, 2 + i * 3, 1, 2).merge().setBackground('#f3f4f6').setHorizontalAlignment('center').setVerticalAlignment('middle');
     celda(r + 1).setValue(etiqueta).setFontSize(10).setFontColor('#595959');
