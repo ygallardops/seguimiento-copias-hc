@@ -14,6 +14,7 @@ Mide el plazo de cada trámite y el tiempo por etapa del armado, siempre por equ
 ## Contenido
 
 - [Cómo funciona](#cómo-funciona)
+- [Arquitectura](#arquitectura)
 - [Qué hace](#qué-hace)
 - [Hojas](#hojas)
 - [Instalación](#instalación)
@@ -41,6 +42,17 @@ flowchart LR
 3. Al registrar la entrega a firma, la firma y el envío, el libro calcula los días hábiles, si se cumplió el plazo y el estado del trámite.
 
 Los trámites nuevos se cargan a mano o pegando filas preparadas por una automatización de solo lectura de la bandeja documental (no incluida en este repositorio).
+
+## Arquitectura
+
+[![Personas, hojas del libro, script y sistema documental](docs/arquitectura/1-uso-del-libro.png)](docs/arquitectura/1-uso-del-libro.png)
+
+| Diagrama | Qué responde |
+| --- | --- |
+| [Uso del libro](docs/arquitectura/1-uso-del-libro.png) | Qué partes tiene y qué ocurre al usarlo (C4, contenedores) |
+| [Desarrollo y publicación](docs/arquitectura/2-publicacion.png) | Cómo llega un cambio del script a un libro en uso |
+
+Siguen las recomendaciones del [modelo C4](https://c4model.com/diagrams/notation). Se editan en [`arquitectura.drawio`](docs/arquitectura/arquitectura.drawio), una página por diagrama; al cambiar uno, se vuelve a exportar su imagen.
 
 ## Qué hace
 
